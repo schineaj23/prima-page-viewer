@@ -20,6 +20,7 @@ import java.awt.geom.NoninvertibleTransformException;
 
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.events.MouseEvent;
+import org.eclipse.swt.events.MouseListener;
 import org.eclipse.swt.events.MouseMoveListener;
 import org.eclipse.swt.events.MouseTrackListener;
 import org.eclipse.swt.events.MouseWheelListener;
@@ -46,6 +47,7 @@ import org.primaresearch.maths.geometry.Polygon;
 import org.primaresearch.page.viewer.Document;
 import org.primaresearch.page.viewer.Document.DocumentListener;
 import org.primaresearch.page.viewer.PageViewer;
+import org.primaresearch.page.viewer.ui.ContentObjectMetadataView;
 import org.primaresearch.page.viewer.ui.PageElementTooltip;
 import org.primaresearch.page.viewer.ui.render.DrawingHelper;
 import org.primaresearch.page.viewer.ui.render.DrawingHelper.ArrowShape;
@@ -59,13 +61,19 @@ import uky.article.imageviewer.views.SWTImageCanvas;
  * @author Christian Clausner
  *
  */
-public class DocumentImageView extends DocumentView implements DocumentListener, PaintListener, MouseTrackListener, MouseMoveListener, MouseWheelListener {
-	
+public class DocumentImageView extends DocumentView implements DocumentListener, PaintListener, MouseTrackListener, MouseMoveListener, MouseWheelListener, MouseListener {
+
 	private Composite viewPane;
 	private SWTImageCanvas imageCanvas;
 	private PageLayout docLayout;
 	private PageElementTooltip tooltip;
+	private ContentObjectMetadataView metadataView;
 	private PageContentColors colors;
+
+	/** Screen position of the last mouse-down, used to distinguish a click from a pan-drag */
+	private org.eclipse.swt.graphics.Point mouseDownPosition;
+	/** Maximum movement (in pixels) between mouse-down and mouse-up to still count as a click */
+	private static final int CLICK_TOLERANCE = 4;
 	
 	/**
 	 * Constructor
@@ -84,6 +92,8 @@ public class DocumentImageView extends DocumentView implements DocumentListener,
 	public void dispose() {
 		colors.dispose();
 		tooltip.dispose();
+		if (metadataView != null)
+			metadataView.dispose();
 	}
 	
 	/**
@@ -101,14 +111,17 @@ public class DocumentImageView extends DocumentView implements DocumentListener,
 	    
 	    imageCanvas.addMouseTrackListener(this);
 	    imageCanvas.addMouseMoveListener(this);
-	    
+	    imageCanvas.addMouseListener(this);
+
 		parent.addMouseWheelListener(imageCanvas);
 		//parent.addMouseMoveListener(imageCanvas);
 		parent.addMouseWheelListener(this);
 
 	    tooltip = new PageElementTooltip(viewPane.getShell());
 	    tooltip.activateHoverHelp(imageCanvas);
-	    
+
+	    metadataView = new ContentObjectMetadataView(viewPane.getShell());
+
 	    colors = new PageContentColors(viewPane.getDisplay());
 	}
 
@@ -710,43 +723,96 @@ public class DocumentImageView extends DocumentView implements DocumentListener,
 	public void mouseHover(MouseEvent e) {
 		if (docLayout == null)
 			return;
-		
+
+		//Find the content object at the current position
+		ContentObject obj = getContentObjectAt(e.x, e.y);
+
+		//Show/hide tooltip
+		if (obj != null)
+			tooltip.onMouseHover(e, obj);
+		else
+			tooltip.setVisible(false);
+	}
+
+	/**
+	 * Returns the content object displayed at the given on-screen position, using
+	 * the currently enabled display modes. More specific objects (glyph, word,
+	 * text line) take precedence over regions.
+	 *
+	 * @param screenX Mouse x position (canvas/screen coordinates)
+	 * @param screenY Mouse y position (canvas/screen coordinates)
+	 * @return The content object, or <code>null</code> if none is found or no
+	 *         relevant display mode is enabled.
+	 */
+	private ContentObject getContentObjectAt(int screenX, int screenY) {
+		if (docLayout == null)
+			return null;
+
 		//Calculate the position in document page coordinates
-		java.awt.Point p = new java.awt.Point(e.x, e.y);
+		java.awt.Point p = new java.awt.Point(screenX, screenY);
 		AffineTransform transform = imageCanvas.getTransform();
 		try {
 			transform.inverseTransform(p, p);
 		} catch (NoninvertibleTransformException e1) {
 			e1.printStackTrace();
+			return null;
 		}
-		
-		//Find the region at the current position
-		if ((displayMode & DISPLAYMODE_REGION) != 0
-			|| (displayMode & DISPLAYMODE_TEXTLINE) != 0
-			|| (displayMode & DISPLAYMODE_WORD) != 0
-			|| (displayMode & DISPLAYMODE_GLYPH) != 0
-			) {
-			ContentObject obj = null;
-			if ((displayMode & DISPLAYMODE_GLYPH) != 0)
-				obj = docLayout.getObjectAt(p.x, p.y, LowLevelTextType.Glyph);
-			if (obj == null && (displayMode & DISPLAYMODE_WORD) != 0)
-				obj = docLayout.getObjectAt(p.x, p.y, LowLevelTextType.Word);
-			if (obj == null && (displayMode & DISPLAYMODE_TEXTLINE) != 0)
-				obj = docLayout.getObjectAt(p.x, p.y, LowLevelTextType.TextLine);
-			if (obj == null && (displayMode & DISPLAYMODE_REGION) != 0)
-				obj = docLayout.getRegionAt(p.x, p.y);
-				
-			//Show/hide tooltip
-			if (obj != null) 
-				tooltip.onMouseHover(e, obj);
-			else 
-				tooltip.setVisible(false);
-		}
+
+		if ((displayMode & DISPLAYMODE_REGION) == 0
+			&& (displayMode & DISPLAYMODE_TEXTLINE) == 0
+			&& (displayMode & DISPLAYMODE_WORD) == 0
+			&& (displayMode & DISPLAYMODE_GLYPH) == 0)
+			return null;
+
+		ContentObject obj = null;
+		if ((displayMode & DISPLAYMODE_GLYPH) != 0)
+			obj = docLayout.getObjectAt(p.x, p.y, LowLevelTextType.Glyph);
+		if (obj == null && (displayMode & DISPLAYMODE_WORD) != 0)
+			obj = docLayout.getObjectAt(p.x, p.y, LowLevelTextType.Word);
+		if (obj == null && (displayMode & DISPLAYMODE_TEXTLINE) != 0)
+			obj = docLayout.getObjectAt(p.x, p.y, LowLevelTextType.TextLine);
+		if (obj == null && (displayMode & DISPLAYMODE_REGION) != 0)
+			obj = docLayout.getRegionAt(p.x, p.y);
+		return obj;
 	}
 
 	@Override
 	public void mouseMove(MouseEvent e) {
 		tooltip.setVisible(false);
+	}
+
+	@Override
+	public void mouseDown(MouseEvent e) {
+		mouseDownPosition = new org.eclipse.swt.graphics.Point(e.x, e.y);
+	}
+
+	@Override
+	public void mouseUp(MouseEvent e) {
+		//Only react to the primary (left) button
+		if (e.button != 1) {
+			mouseDownPosition = null;
+			return;
+		}
+		//Ignore drags (used for panning the image) - only treat near-stationary
+		//press-release pairs as a click.
+		boolean isClick = true;
+		if (mouseDownPosition != null) {
+			isClick = Math.abs(e.x - mouseDownPosition.x) <= CLICK_TOLERANCE
+					&& Math.abs(e.y - mouseDownPosition.y) <= CLICK_TOLERANCE;
+		}
+		mouseDownPosition = null;
+		if (!isClick || docLayout == null || metadataView == null)
+			return;
+
+		ContentObject obj = getContentObjectAt(e.x, e.y);
+		if (obj != null) {
+			tooltip.setVisible(false);
+			metadataView.show(obj);
+		}
+	}
+
+	@Override
+	public void mouseDoubleClick(MouseEvent e) {
 	}
 
 	@Override
