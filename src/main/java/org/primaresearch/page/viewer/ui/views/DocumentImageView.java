@@ -19,6 +19,8 @@ import java.awt.geom.AffineTransform;
 import java.awt.geom.NoninvertibleTransformException;
 
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.events.KeyEvent;
+import org.eclipse.swt.events.KeyListener;
 import org.eclipse.swt.events.MouseEvent;
 import org.eclipse.swt.events.MouseListener;
 import org.eclipse.swt.events.MouseMoveListener;
@@ -57,11 +59,11 @@ import uky.article.imageviewer.views.SWTImageCanvas;
 
 /**
  * Document view implementation showing a page image with content object overlay
- * 
+ *
  * @author Christian Clausner
  *
  */
-public class DocumentImageView extends DocumentView implements DocumentListener, PaintListener, MouseTrackListener, MouseMoveListener, MouseWheelListener, MouseListener {
+public class DocumentImageView extends DocumentView implements DocumentListener, PaintListener, MouseTrackListener, MouseMoveListener, MouseWheelListener, MouseListener, KeyListener {
 
 	private Composite viewPane;
 	private SWTImageCanvas imageCanvas;
@@ -74,7 +76,7 @@ public class DocumentImageView extends DocumentView implements DocumentListener,
 	private org.eclipse.swt.graphics.Point mouseDownPosition;
 	/** Maximum movement (in pixels) between mouse-down and mouse-up to still count as a click */
 	private static final int CLICK_TOLERANCE = 4;
-	
+
 	/**
 	 * Constructor
 	 * @param pageViewer Page Viewer object
@@ -85,7 +87,7 @@ public class DocumentImageView extends DocumentView implements DocumentListener,
 		super(pageViewer, document, parent);
 		init();
 	}
-	
+
 	/**
 	 * Releases resources
 	 */
@@ -95,23 +97,31 @@ public class DocumentImageView extends DocumentView implements DocumentListener,
 		if (metadataView != null)
 			metadataView.dispose();
 	}
-	
+
 	/**
 	 * Creates the view pane, adds listeners, and initialises the tooltips.
 	 */
 	private void init() {
-		
+
 		viewPane = new Composite(parent, SWT.NONE);
-		
+
 		viewPane.setLayout(new FillLayout());
-		
+
 		viewPane.setLayoutData(new GridData(GridData.FILL, GridData.FILL, true, true));
-		
+
 	    imageCanvas = new SWTImageCanvas(viewPane);
-	    
+
 	    imageCanvas.addMouseTrackListener(this);
 	    imageCanvas.addMouseMoveListener(this);
 	    imageCanvas.addMouseListener(this);
+	    imageCanvas.addKeyListener(this); //Ctrl/Cmd + +/- zoom
+
+	    //The canvas fills the view pane (FillLayout), so wheel events over the
+	    //image are delivered to the canvas, not the parent. Register the wheel
+	    //listeners here so both plain scrolling and Ctrl/Cmd + scroll zoom work
+	    //while hovering the image.
+	    imageCanvas.addMouseWheelListener(imageCanvas); //scroll (no modifier)
+	    imageCanvas.addMouseWheelListener(this);        //zoom (Ctrl/Cmd)
 
 		parent.addMouseWheelListener(imageCanvas);
 		//parent.addMouseMoveListener(imageCanvas);
@@ -129,33 +139,33 @@ public class DocumentImageView extends DocumentView implements DocumentListener,
 	public Composite getViewPane() {
 		return viewPane;
 	}
-	
+
 	@Override
 	public void refresh() {
 		org.eclipse.swt.graphics.Image source = pageViewer.getDocument().getImage().getImageObject();
 		org.eclipse.swt.graphics.Image copy;
-		
+
 		if ((displayMode & DISPLAYMODE_IMAGE) != 0) {
-			
+
 			if (source.getImageData().depth > 8) { //Colour image
-				copy = new org.eclipse.swt.graphics.Image(	viewPane.getDisplay(), 
-															source, 
+				copy = new org.eclipse.swt.graphics.Image(	viewPane.getDisplay(),
+															source,
 															SWT.IMAGE_COPY);
 			}
 			//B/W or grey scale image (we cannot copy, otherwise the internal image is not in colour and we can't draw the overlay in colour)
 			else {
 				int height = source.getImageData().height;
 				int width = source.getImageData().width;
-				
-				copy = new org.eclipse.swt.graphics.Image(viewPane.getDisplay(), 
+
+				copy = new org.eclipse.swt.graphics.Image(viewPane.getDisplay(),
 	        											width, height);
-				
+
 				GC gc = new GC(copy);
 				gc.drawImage(source,  0,  0);
 				gc.dispose();
-				
+
 				/*
-				copy = new org.eclipse.swt.graphics.Image(viewPane.getDisplay(), 
+				copy = new org.eclipse.swt.graphics.Image(viewPane.getDisplay(),
 	        											width, height);
 				//Copy pixels
 				int x,y;
@@ -168,11 +178,11 @@ public class DocumentImageView extends DocumentView implements DocumentListener,
 					//srcData.getPixels(0, y, width, buffer, 0);
 					Arrays.fill(buffer, black);
 					targetData.setPixels(0, y, width, buffer, 0);
-				
+
 					//CC: Too slow:
 					//for (x=0; x<width; x++)
-					//	copy.getImageData().setPixel(x, y, source.getImageData().getPixel(x, y) == 0 
-					//												? SWT.COLOR_BLACK 
+					//	copy.getImageData().setPixel(x, y, source.getImageData().getPixel(x, y) == 0
+					//												? SWT.COLOR_BLACK
 					//												: SWT.COLOR_WHITE);
 				}*/
 			}
@@ -184,14 +194,14 @@ public class DocumentImageView extends DocumentView implements DocumentListener,
 		imageCanvas.setSourceImage(copy, false);
 		gc.dispose();
 	}
-	
+
 	/**
 	 * Increases the zoom level
 	 */
 	public void zoomIn() {
 		imageCanvas.zoomIn();
 	}
-	
+
 	/**
 	 * Decreases the zoom level
 	 */
@@ -205,7 +215,7 @@ public class DocumentImageView extends DocumentView implements DocumentListener,
 	public void resetZoom() {
 		imageCanvas.resetZoom();
 	}
-	
+
 	/**
 	 * Change zoom to fit whole page image into window
 	 */
@@ -220,27 +230,27 @@ public class DocumentImageView extends DocumentView implements DocumentListener,
 		try {
 			if (pageViewer.getDocument().getImage() != null)
 			{
-				final DocumentImageView view = this; 
+				final DocumentImageView view = this;
 				viewPane.getDisplay().asyncExec(new Runnable() {
 		            public void run() {
 		        		try {
 		        			//org.eclipse.swt.graphics.Image source = pageViewer.getDocument().getImage().getImageObject();
 		        			org.eclipse.swt.graphics.Image copy = null;
-		        			
+
 		        			//System.out.println(" Depth = "+source.getImageData().depth);
-		        					
+
 		        			//if (source.getImageData().depth > 1) { //Colour or grey scale image
-		        				//Copy directly 
-		        				copy = new org.eclipse.swt.graphics.Image(viewPane.getDisplay(), 
-									 										pageViewer.getDocument().getImage().getImageObject(), 
+		        				//Copy directly
+		        				copy = new org.eclipse.swt.graphics.Image(viewPane.getDisplay(),
+									 										pageViewer.getDocument().getImage().getImageObject(),
 									 										SWT.IMAGE_COPY);
-		        			//} 
+		        			//}
 		        			//B/W image
 		        			//else if (source.getImageData().depth == 1){
-		        			//	copy = new org.eclipse.swt.graphics.Image(viewPane.getDisplay(), 
+		        			//	copy = new org.eclipse.swt.graphics.Image(viewPane.getDisplay(),
 		        			//											source.getBounds().width, source.getBounds().height);
 		        			//}
-		        			
+
 		        			imageCanvas.setSourceImage(copy);
 		        			imageCanvas.addPaintListener(view);
 		        		} catch (Exception exc) {
@@ -264,7 +274,7 @@ public class DocumentImageView extends DocumentView implements DocumentListener,
 	public void paintControl(PaintEvent e) {
         e.gc.dispose();
 	}
-	
+
 	/**
 	 * Renders the page content overlays.
 	 * @param gc Drawing canvas
@@ -272,10 +282,10 @@ public class DocumentImageView extends DocumentView implements DocumentListener,
 	private void drawEverything(GC gc) {
 		if (document != null && document.getPageLayout() != null) {
 			docLayout = document.getPageLayout();
-			
+
 			int oldAntialias = gc.getAntialias();
 			gc.setAntialias(SWT.ON);
-			
+
 			if ((displayMode & DISPLAYMODE_BORDER) != 0)
 				drawBorder(gc);
 			if ((displayMode & DISPLAYMODE_PRINTSPACE) != 0)
@@ -290,11 +300,11 @@ public class DocumentImageView extends DocumentView implements DocumentListener,
 				drawWords(gc);
 			if ((displayMode & DISPLAYMODE_GLYPH) != 0)
 				drawGlyphs(gc);
-			
+
 			gc.setAntialias(oldAntialias);
-		}		
+		}
 	}
-	
+
 	/**
 	 * Draws all regions
 	 */
@@ -308,7 +318,7 @@ public class DocumentImageView extends DocumentView implements DocumentListener,
 			}
 		}
 	}
-	
+
 	/**
 	 * Draws all text lines
 	 */
@@ -316,14 +326,14 @@ public class DocumentImageView extends DocumentView implements DocumentListener,
 		gc.setLineWidth(1);
 		for (ContentIterator it = docLayout.iterator(LowLevelTextType.TextLine); it.hasNext(); ) {
 			ContentObject region = it.next();
-			
+
 			//https://github.com/bertsky
 			if (region instanceof TextLine &&
 					((TextLine)region).getBaseline() != null) {
 				Polygon baseline = ((TextLine)region).getBaseline();
 				DrawingHelper.drawMultiline(gc, getContentObjectColor(region), baseline);
 			}
-			
+
 			if (region.getCoords() != null) {
 				Polygon coords = region.getCoords();
 				DrawingHelper.drawPolygon(gc, getContentObjectColor(region), coords);
@@ -381,7 +391,7 @@ public class DocumentImageView extends DocumentView implements DocumentListener,
 			}
 		}*/
 	}
-	
+
 	/**
 	 * Draws all glyphs
 	 */
@@ -443,7 +453,7 @@ public class DocumentImageView extends DocumentView implements DocumentListener,
 			DrawingHelper.drawPolygon(gc, new Color(viewPane.getDisplay(), 0, 100, 0), docLayout.getPrintSpace().getCoords());
 		}
 	}
-	
+
 	/**
 	 * Draws the text region reading order (arrows, etc.)
 	 * @param gc
@@ -514,7 +524,7 @@ public class DocumentImageView extends DocumentView implements DocumentListener,
 				}
 			}
 			//Unordered Group (star - lines from the group centre to the child centres)
-			else { 
+			else {
 				Point groupCenter = getReadingOrderStartPoint(group);
 				Point center2 = null;
 				if (groupCenter != null) {
@@ -550,7 +560,7 @@ public class DocumentImageView extends DocumentView implements DocumentListener,
 			}
 		}
 	}
-	
+
 	/**
 	 * Returns the colour for the reading oder group connectors.
 	 */
@@ -562,7 +572,7 @@ public class DocumentImageView extends DocumentView implements DocumentListener,
 			default: return colors.ReadingOrderColor3;
 		}
 	}
-	
+
 	/**
 	 * Returns the centre of the specified reading order element.
 	 * For a RegionRef element this is simply the centre of the region.
@@ -581,7 +591,7 @@ public class DocumentImageView extends DocumentView implements DocumentListener,
 				return region.getCoords().getBoundingBox().getCenter();
 			}
 		}
-		//Group 
+		//Group
 		else if (element instanceof Group) {
 			Group group = (Group)element;
 			if (group.getSize() == 0) { //No centre available -> skip the group
@@ -604,7 +614,7 @@ public class DocumentImageView extends DocumentView implements DocumentListener,
 						y += childCenter.y;
 						count++;
 					}
-				}	
+				}
 				if (x == 0 && y == 0 || count == 0) //No centre available
 					return null;
 				x /= count;
@@ -613,10 +623,10 @@ public class DocumentImageView extends DocumentView implements DocumentListener,
 				ret.y = y;
 			}
 		}
-		return ret;		
+		return ret;
 	}
 
-	
+
 	/**
 	 * Returns the centre of the specified reading order element.
 	 * For a RegionRef element this is simply the centre of the region.
@@ -631,10 +641,10 @@ public class DocumentImageView extends DocumentView implements DocumentListener,
 		//RegionRef (centre = centre of bounding box)
 		if (element instanceof RegionRef) {
 			Region region = (Region)docLayout.getRegion(((RegionRef)element).getRegionId(), true);
-			if (region != null)	
+			if (region != null)
 				ret = region.getCoords().getBoundingBox().getCenter();
 		}
-		//Group 
+		//Group
 		else if (element instanceof Group) {
 			Group group = (Group)element;
 			if (group.getSize() == 0) { //No centre available -> skip the group
@@ -657,7 +667,7 @@ public class DocumentImageView extends DocumentView implements DocumentListener,
 						y += childCenter.y;
 						count++;
 					}
-				}	
+				}
 				if (x == 0 && y == 0 || count == 0) { //No centre available
 					return null;
 				}
@@ -669,9 +679,9 @@ public class DocumentImageView extends DocumentView implements DocumentListener,
 		}
 		return ret;
 	}
-	
+
 	/**
-	 * Returns the outline and fill colour that corresponds to the object type 
+	 * Returns the outline and fill colour that corresponds to the object type
 	 */
 	private Color getContentObjectColor(ContentObject contentObj) {
 		if (contentObj.getType() == LowLevelTextType.TextLine)
@@ -784,6 +794,8 @@ public class DocumentImageView extends DocumentView implements DocumentListener,
 	@Override
 	public void mouseDown(MouseEvent e) {
 		mouseDownPosition = new org.eclipse.swt.graphics.Point(e.x, e.y);
+		//Take keyboard focus so Ctrl/Cmd + +/- zoom works after clicking the image
+		imageCanvas.setFocus();
 	}
 
 	@Override
@@ -817,12 +829,34 @@ public class DocumentImageView extends DocumentView implements DocumentListener,
 
 	@Override
 	public void mouseScrolled(MouseEvent e) {
-		if ((e.stateMask & SWT.MOD1) != 0) { //CTRL
+		if ((e.stateMask & SWT.MOD1) != 0) { //CTRL (Windows/Linux) or Command (macOS)
 			if (e.count > 0)
 				zoomIn();
 			else
 				zoomOut();
 		}
 	}
-}
 
+	@Override
+	public void keyPressed(KeyEvent e) {
+		//Zoom with the +/- keys, both the main row and the numeric keypad. Works
+		switch (e.keyCode) {
+			case '+':
+			case '=': //same physical key as '+' on most keyboard layouts
+			case SWT.KEYPAD_ADD:
+				zoomIn();
+				break;
+			case '-':
+			case '_':
+			case SWT.KEYPAD_SUBTRACT:
+				zoomOut();
+				break;
+			default:
+				break;
+		}
+	}
+
+	@Override
+	public void keyReleased(KeyEvent e) {
+	}
+}
