@@ -1,0 +1,15 @@
+# Version catalog: single source of truth for dependency versions.
+# Referenced from build scripts as e.g. libs.jsonSimple or libs.versions.swt.
+
+[versions]
+swt = "3.130.0"
+jsonSimple = "1.1.1"
+junit = "4.13.2"
+
+[libraries]
+# json-simple provides the org.json.simple.* API that PrimaDla compiles against.
+json-simple = { module = "com.googlecode.json-simple:json-simple", version.ref = "jsonSimple" }
+junit = { module = "junit:junit", version.ref = "junit" }
+# NOTE: SWT is platform-specific (a different artifact per OS/CPU), so it is not
+# declared here. The root build script picks the right SWT artifact at configuration
+# time using the `swt` version above.

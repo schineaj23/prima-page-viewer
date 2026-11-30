@@ -1,0 +1,3 @@
+[submodule "libs/prima-core-libs"]
+	path = libs/prima-core-libs
+	url = https://github.com/PRImA-Research-Lab/prima-core-libs.git
