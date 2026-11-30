@@ -9,6 +9,7 @@ The [PRImA core libraries](https://github.com/PRImA-Research-Lab/prima-core-libs
 ## Usage
 ```bash
 git clone --recurse-submodules git@github.com:schineaj23/prima-page-viewer.git 
+git submodule update --init --recursive
 ./gradlew build
 ./gradlew run
 ```
