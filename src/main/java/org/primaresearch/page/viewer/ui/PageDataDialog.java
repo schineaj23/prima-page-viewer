@@ -96,12 +96,12 @@ public class PageDataDialog extends Dialog {
 		//Type
 		label = new Label(shell, SWT.NONE);
 		label.setLayoutData(new GridData(GridData.FILL_HORIZONTAL | GridData.VERTICAL_ALIGN_CENTER));
-		label.setBackground(shell.getDisplay().getSystemColor(SWT.COLOR_WHITE));
+		styleCell(label);
 		label.setText("Page type");
 		
 		label = new Label(shell, SWT.NONE);
 		label.setLayoutData(new GridData(GridData.FILL_HORIZONTAL | GridData.VERTICAL_ALIGN_CENTER));
-		label.setBackground(shell.getDisplay().getSystemColor(SWT.COLOR_WHITE));
+		styleCell(label);
 		if (page.getAttributes() != null) {
 			Variable type = page.getAttributes().get("type");
 			if (type != null && type.getValue() != null)
@@ -113,12 +113,12 @@ public class PageDataDialog extends Dialog {
 		//Custom
 		label = new Label(shell, SWT.NONE);
 		label.setLayoutData(new GridData(GridData.FILL_HORIZONTAL | GridData.VERTICAL_ALIGN_CENTER));
-		label.setBackground(shell.getDisplay().getSystemColor(SWT.COLOR_WHITE));
+		styleCell(label);
 		label.setText("Custom field");
 		
 		label = new Label(shell, SWT.NONE);
 		label.setLayoutData(new GridData(GridData.FILL_HORIZONTAL | GridData.VERTICAL_ALIGN_CENTER));
-		label.setBackground(shell.getDisplay().getSystemColor(SWT.COLOR_WHITE));
+		styleCell(label);
 		if (page.getAttributes() != null) {
 			Variable custom = page.getAttributes().get("custom");
 			if (custom != null && custom.getValue() != null)
@@ -144,12 +144,12 @@ public class PageDataDialog extends Dialog {
 		//GtsId
 		label = new Label(shell, SWT.NONE);
 		label.setLayoutData(new GridData(GridData.FILL_HORIZONTAL | GridData.VERTICAL_ALIGN_CENTER));
-		label.setBackground(shell.getDisplay().getSystemColor(SWT.COLOR_WHITE));
+		styleCell(label);
 		label.setText("GTS-ID");
 		
 		label = new Label(shell, SWT.NONE);
 		label.setLayoutData(new GridData(GridData.FILL_HORIZONTAL | GridData.VERTICAL_ALIGN_CENTER));
-		label.setBackground(shell.getDisplay().getSystemColor(SWT.COLOR_WHITE));
+		styleCell(label);
 		if (page.getGtsId() != null)
 			label.setText(page.getGtsId().toString());
 		else
@@ -158,12 +158,12 @@ public class PageDataDialog extends Dialog {
 		//Creator
 		label = new Label(shell, SWT.NONE);
 		label.setLayoutData(new GridData(GridData.FILL_HORIZONTAL | GridData.VERTICAL_ALIGN_CENTER));
-		label.setBackground(shell.getDisplay().getSystemColor(SWT.COLOR_WHITE));
+		styleCell(label);
 		label.setText("Creator");
 		
 		label = new Label(shell, SWT.NONE);
 		label.setLayoutData(new GridData(GridData.FILL_HORIZONTAL | GridData.VERTICAL_ALIGN_CENTER));
-		label.setBackground(shell.getDisplay().getSystemColor(SWT.COLOR_WHITE));
+		styleCell(label);
 		if (metadata.getCreator() != null)
 			label.setText(metadata.getCreator());
 		else
@@ -172,12 +172,12 @@ public class PageDataDialog extends Dialog {
 		//Created
 		label = new Label(shell, SWT.NONE);
 		label.setLayoutData(new GridData(GridData.FILL_HORIZONTAL | GridData.VERTICAL_ALIGN_CENTER));
-		label.setBackground(shell.getDisplay().getSystemColor(SWT.COLOR_WHITE));
+		styleCell(label);
 		label.setText("Created");
 		
 		label = new Label(shell, SWT.NONE);
 		label.setLayoutData(new GridData(GridData.FILL_HORIZONTAL | GridData.VERTICAL_ALIGN_CENTER));
-		label.setBackground(shell.getDisplay().getSystemColor(SWT.COLOR_WHITE));
+		styleCell(label);
 		if (metadata.getCreationTime() != null)
 			label.setText(dateFormat.format(metadata.getCreationTime()));
 		else
@@ -186,12 +186,12 @@ public class PageDataDialog extends Dialog {
 		//Last change
 		label = new Label(shell, SWT.NONE);
 		label.setLayoutData(new GridData(GridData.FILL_HORIZONTAL | GridData.VERTICAL_ALIGN_CENTER));
-		label.setBackground(shell.getDisplay().getSystemColor(SWT.COLOR_WHITE));
+		styleCell(label);
 		label.setText("Last change");
 		
 		label = new Label(shell, SWT.NONE);
 		label.setLayoutData(new GridData(GridData.FILL_HORIZONTAL | GridData.VERTICAL_ALIGN_CENTER));
-		label.setBackground(shell.getDisplay().getSystemColor(SWT.COLOR_WHITE));
+		styleCell(label);
 		if (metadata.getLastModificationTime() != null)
 			label.setText(dateFormat.format(metadata.getLastModificationTime()));
 		else
@@ -200,12 +200,12 @@ public class PageDataDialog extends Dialog {
 		//Width
 		label = new Label(shell, SWT.NONE);
 		label.setLayoutData(new GridData(GridData.FILL_HORIZONTAL | GridData.VERTICAL_ALIGN_CENTER));
-		label.setBackground(shell.getDisplay().getSystemColor(SWT.COLOR_WHITE));
+		styleCell(label);
 		label.setText("Width");
 		
 		label = new Label(shell, SWT.NONE);
 		label.setLayoutData(new GridData(GridData.FILL_HORIZONTAL | GridData.VERTICAL_ALIGN_CENTER));
-		label.setBackground(shell.getDisplay().getSystemColor(SWT.COLOR_WHITE));
+		styleCell(label);
 		if (page.getLayout() != null)
 			label.setText(""+page.getLayout().getWidth()+"px");
 		else
@@ -214,12 +214,12 @@ public class PageDataDialog extends Dialog {
 		//Height
 		label = new Label(shell, SWT.NONE);
 		label.setLayoutData(new GridData(GridData.FILL_HORIZONTAL | GridData.VERTICAL_ALIGN_CENTER));
-		label.setBackground(shell.getDisplay().getSystemColor(SWT.COLOR_WHITE));
+		styleCell(label);
 		label.setText("Height");
 		
 		label = new Label(shell, SWT.NONE);
 		label.setLayoutData(new GridData(GridData.FILL_HORIZONTAL | GridData.VERTICAL_ALIGN_CENTER));
-		label.setBackground(shell.getDisplay().getSystemColor(SWT.COLOR_WHITE));
+		styleCell(label);
 		if (page.getLayout() != null)
 			label.setText(""+page.getLayout().getHeight()+"px");
 		else
@@ -233,8 +233,17 @@ public class PageDataDialog extends Dialog {
 	 
 			label = new Label(shell, SWT.NONE);
 			label.setLayoutData(new GridData(SWT.FILL, GridData.VERTICAL_ALIGN_CENTER, true, true, 2, 1));
-			label.setBackground(shell.getDisplay().getSystemColor(SWT.COLOR_WHITE));
+			styleCell(label);
 			label.setText(metadata.getComments());
 		}
+    }
+
+    /**
+     * Applies system-palette colours to a value cell so the dialog honours the
+     * OS light/dark theme (instead of a hard-coded white background).
+     */
+    private void styleCell(Label label) {
+    	label.setBackground(label.getDisplay().getSystemColor(SWT.COLOR_LIST_BACKGROUND));
+    	label.setForeground(label.getDisplay().getSystemColor(SWT.COLOR_LIST_FOREGROUND));
     }
 }

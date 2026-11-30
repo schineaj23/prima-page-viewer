@@ -97,8 +97,8 @@ public class PageElementTooltip {
 		tipBottomHeading.setLayoutData(new GridData(GridData.FILL_HORIZONTAL , GridData.VERTICAL_ALIGN_CENTER, false, false, 2, 1));
 
 		tipBottom = new Label(tipShell, SWT.NONE);
-		tipBottom.setForeground(display.getSystemColor(SWT.COLOR_BLACK));
-		tipBottom.setBackground(display.getSystemColor(SWT.COLOR_WHITE));
+		tipBottom.setForeground(display.getSystemColor(SWT.COLOR_LIST_FOREGROUND));
+		tipBottom.setBackground(display.getSystemColor(SWT.COLOR_LIST_BACKGROUND));
 		tipBottom.setLayoutData(new GridData(GridData.FILL_HORIZONTAL , GridData.VERTICAL_ALIGN_CENTER, false, false, 2, 1));
 		tipBottom.setFont(getTextContentFont(parent));
 	}
