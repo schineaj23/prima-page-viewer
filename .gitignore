@@ -8,3 +8,13 @@ build
 .kotlin
 
 .zed/
+
+# Ignore Eclipse / jdtls IDE metadata (regenerated per-machine from the Gradle import)
+.classpath
+.project
+.settings/
+bin/
+prima/**/.classpath
+prima/**/.project
+prima/**/.settings/
+prima/**/bin/
